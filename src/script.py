@@ -78,10 +78,11 @@ if to_number:
     twilio_auth_token = os.getenv("TWILIO_AUTH_TOKEN")
 
     twilio_url = f"https://api.twilio.com/2010-04-01/Accounts/{twilio_account_sid}/Messages.json"
+    content_sid = os.getenv("TWILIO_CONTENT_SID")
     payload = {
         "From": f"whatsapp:{from_number}",
         "To": f"whatsapp:{to_number}",
-        "Body": format_pnr_status(response)
+        "ContentSid": content_sid,
     }
 
     response = requests.post(twilio_url, data=payload, auth=(twilio_account_sid, twilio_auth_token))

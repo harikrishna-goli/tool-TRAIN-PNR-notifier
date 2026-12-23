@@ -45,6 +45,7 @@ jobs:
           IRCTC_DEV_AUTH_TOKEN: ${{ secrets.IRCTC_DEV_AUTH_TOKEN }}
           TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
           TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_CONTENT_SID: ${{ secrets.TWILIO_CONTENT_SID }}
           FROM_NUMBER: ${{ secrets.TWILIO_WHATSAPP_FROM }}
           TO_NUMBER: ${{ inputs.phoneNumber }}
         run: python  src/script.py
