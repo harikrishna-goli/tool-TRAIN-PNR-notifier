@@ -16,6 +16,11 @@ on:
       pnr:
         description: IRCTC PNR Number
         required: true
+        type: string
+      phoneNumber:
+        description: Phone Number to send WhatsApp notification
+        required: False
+        type: string
 
 
       
@@ -38,9 +43,11 @@ jobs:
         env:
           PNR_NUMBER: ${{ github.event.inputs.pnr }}
           IRCTC_DEV_AUTH_TOKEN: ${{ secrets.IRCTC_DEV_AUTH_TOKEN }}
-        run: |
-          echo "Starting PNR script"
-          timeout 120s python -u src/script.py
-          echo "PNR script completed"
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          FROM_NUMBER: ${{ secrets.TWILIO_WHATSAPP_FROM }}
+          TO_NUMBER: ${{ inputs.phoneNumber }}
+        run: python  src/script.py
+
 
      

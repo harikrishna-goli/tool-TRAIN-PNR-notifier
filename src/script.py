@@ -70,4 +70,23 @@ headers = {"x-api-key": os.getenv("IRCTC_DEV_AUTH_TOKEN")}
 response = requests.get(url, headers=headers)
 result = response.json()
 
-print(format_pnr_status(response))
+to_number = os.getenv("TO_NUMBER")
+
+if to_number:
+    from_number = os.getenv("FROM_NUMBER")
+    twilio_account_sid = os.getenv("TWILIO_ACCOUNT_SID")
+    twilio_auth_token = os.getenv("TWILIO_AUTH_TOKEN")
+
+    twilio_url = f"https://api.twilio.com/2010-04-01/Accounts/{twilio_account_sid}/Messages.json"
+    payload = {
+        "From": from_number,
+        "To": to_number,
+        "Body": format_pnr_status(response)
+    }
+
+    response = requests.post(twilio_url, data=payload, auth=(twilio_account_sid, twilio_auth_token))
+
+    if response.status_code == 201:
+        print(f"WhatsApp notification sent successfully to {to_number}.")
+    else:
+        print(f"Failed to send WhatsApp notification. Status code: {response.status_code}, Response: {response.text}")
