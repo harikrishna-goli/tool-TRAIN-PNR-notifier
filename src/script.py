@@ -79,8 +79,8 @@ if to_number:
 
     twilio_url = f"https://api.twilio.com/2010-04-01/Accounts/{twilio_account_sid}/Messages.json"
     payload = {
-        "From": from_number,
-        "To": to_number,
+        "From": f"whatsapp:{from_number}",
+        "To": f"whatsapp:{to_number}",
         "Body": format_pnr_status(response)
     }
 
