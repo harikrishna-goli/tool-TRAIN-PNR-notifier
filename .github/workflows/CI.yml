@@ -34,6 +34,7 @@ jobs:
 
       # Runs a single command using the runners shell
       - name: Run a one-line script
+        if: ${{ github.event_name == 'workflow_dispatch' }}
         env:
           PNR_NUMBER: ${{ github.event.inputs.pnr }}
           IRCTC_DEV_AUTH_TOKEN: ${{ secrets.IRCTC_DEV_AUTH_TOKEN }}
