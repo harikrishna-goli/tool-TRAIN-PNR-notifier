@@ -38,6 +38,9 @@ jobs:
         env:
           PNR_NUMBER: ${{ github.event.inputs.pnr }}
           IRCTC_DEV_AUTH_TOKEN: ${{ secrets.IRCTC_DEV_AUTH_TOKEN }}
-        run: python src/script.py
+        run: |
+          echo "Starting PNR script"
+          timeout 120s python -u src/script.py
+          echo "PNR script completed"
 
      
