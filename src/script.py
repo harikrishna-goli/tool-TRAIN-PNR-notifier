@@ -62,11 +62,10 @@ def format_pnr_status(response):
 
 
 PNR = os.getenv("PNR_NUMBER")
-IRCTC_DEV_AUTH_TOKEN = os.getenv("IRCTC_DEV_AUTH_TOKEN")
 
 
 url = f"https://api.irctc.dev/api/v1/pnr/{PNR}"
-headers = {"x-api-key": os.getenv("IRCTC_API_KEY"), "x-dev-auth-token": IRCTC_DEV_AUTH_TOKEN}
+headers = {"x-api-key": os.getenv("IRCTC_DEV_AUTH_TOKEN")}
 
 response = requests.get(url, headers=headers)
 result = response.json()
