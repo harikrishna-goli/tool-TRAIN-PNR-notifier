@@ -34,10 +34,9 @@ jobs:
 
       # Runs a single command using the runners shell
       - name: Run a one-line script
-        run: echo Hello, world!
+        env:
+          PNR_NUMBER: ${{ github.event.inputs.pnr }}
+          IRCTC_DEV_AUTH_TOKEN: ${{ secrets.IRCTC_DEV_AUTH_TOKEN }}
+        run: python src/script.py
 
-      # Runs a set of commands using the runners shell
-      - name: Run a multi-line script
-        run: |
-          echo Add other actions to build,
-          echo test, and deploy your project.
+     
