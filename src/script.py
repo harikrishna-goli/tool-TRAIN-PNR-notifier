@@ -88,6 +88,6 @@ if to_number:
     response = requests.post(twilio_url, data=payload, auth=(twilio_account_sid, twilio_auth_token))
 
     if response.status_code == 201:
-        print(f"WhatsApp notification sent successfully to {to_number}.")
+        print("WhatsApp notification sent successfully.")
     else:
         print(f"Failed to send WhatsApp notification. Status code: {response.status_code}, Response: {response.text}")

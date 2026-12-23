@@ -48,7 +48,11 @@ jobs:
           TWILIO_CONTENT_SID: ${{ secrets.TWILIO_CONTENT_SID }}
           FROM_NUMBER: ${{ secrets.TWILIO_WHATSAPP_FROM }}
           TO_NUMBER: ${{ inputs.phoneNumber }}
-        run: python  src/script.py
+        run: |
+          if [ -n "$TO_NUMBER" ]; then
+            echo "::add-mask::$TO_NUMBER"
+          fi
+          python src/script.py
 
 
      
