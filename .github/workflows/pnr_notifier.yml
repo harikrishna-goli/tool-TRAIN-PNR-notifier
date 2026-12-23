@@ -14,8 +14,9 @@ on:
   workflow_dispatch:
     inputs:
       pnr:
-        description: IRCTC PNR Number
+        description: IRCTC 10 digit PNR Number
         required: true
+        type: string
 
 
       
