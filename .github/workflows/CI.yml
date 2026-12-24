@@ -1,6 +1,7 @@
 # This is a basic workflow to help you get started with Actions
 
-name: CI
+name: Daily PNR Check
+run-name: Daily PNR Check (${{ github.event_name }} #${{ github.run_number }})
 
 # Controls when the workflow will run
 on:
