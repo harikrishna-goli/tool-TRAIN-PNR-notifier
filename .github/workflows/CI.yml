@@ -10,15 +10,19 @@ on:
   # pull_request:
   #   branches: [ "main" ]
 
+  # Runs every 15 minutes to process Telegram bot commands and send daily alerts (after 8 AM IST)
+  schedule:
+    - cron: "*/15 * * * *"
+
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
     inputs:
       pnr:
-        description: IRCTC PNR Number
-        required: true
+        description: IRCTC PNR Number (leave blank to poll Telegram bot)
+        required: false
         type: string
       telegramChatId:
-        description: Telegram Chat ID to send notification
+        description: Telegram Chat ID to send notification (optional)
         required: false
         type: string
       
@@ -39,13 +43,14 @@ jobs:
       - uses: actions/checkout@v4
 
       # Runs a single command using the runners shell
-      - name: Run a one-line script
-        if: ${{ github.event_name == 'workflow_dispatch' }}
+      - name: Run PNR notifier
         env:
           PNR_NUMBER: ${{ github.event.inputs.pnr }}
           IRCTC_DEV_AUTH_TOKEN: ${{ secrets.IRCTC_DEV_AUTH_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ github.event.inputs.telegramChatId }}
+          GIST_ID: ${{ secrets.GIST_ID }}
+          GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
         run: python src/script.py
 
 
