@@ -17,10 +17,7 @@ on:
         description: IRCTC PNR Number
         required: true
         type: string
-      phoneNumber:
-        description: Phone Number to send WhatsApp notification
-        required: False
-        type: string
+      
 
 
       
@@ -43,16 +40,9 @@ jobs:
         env:
           PNR_NUMBER: ${{ github.event.inputs.pnr }}
           IRCTC_DEV_AUTH_TOKEN: ${{ secrets.IRCTC_DEV_AUTH_TOKEN }}
-          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
-          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
-          TWILIO_CONTENT_SID: ${{ secrets.TWILIO_CONTENT_SID }}
-          FROM_NUMBER: ${{ secrets.TWILIO_WHATSAPP_FROM }}
-          TO_NUMBER: ${{ inputs.phoneNumber }}
-        run: |
-          if [ -n "$TO_NUMBER" ]; then
-            echo "::add-mask::$TO_NUMBER"
-          fi
-          python src/script.py
+          WHATSAPP_ACCESS_TOKEN: ${{ secrets.WHATSAPP_ACCESS_TOKEN }}
+          WHATSAPP_PHONE_NUMBER_ID: ${{ secrets.WHATSAPP_PHONE_NUMBER_ID }}
+        run: python src/script.py
 
 
      

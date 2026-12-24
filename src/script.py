@@ -1,4 +1,4 @@
-import os, requests
+import json, os, requests
 
 
 def format_pnr_status(response):
@@ -68,26 +68,52 @@ url = f"https://api.irctc.dev/api/v1/pnr/{PNR}"
 headers = {"x-api-key": os.getenv("IRCTC_DEV_AUTH_TOKEN")}
 
 response = requests.get(url, headers=headers)
-result = response.json()
+pnr_message = format_pnr_status(response)
+print(pnr_message)
 
 to_number = os.getenv("TO_NUMBER")
+if not to_number and os.getenv("GITHUB_EVENT_PATH"):
+    with open(os.getenv("GITHUB_EVENT_PATH"), "r", encoding="utf-8") as f:
+        event_data = json.load(f)
+        to_number = event_data.get("inputs", {}).get("phoneNumber")
 
 if to_number:
-    from_number = os.getenv("FROM_NUMBER")
-    twilio_account_sid = os.getenv("TWILIO_ACCOUNT_SID")
-    twilio_auth_token = os.getenv("TWILIO_AUTH_TOKEN")
+    access_token = os.getenv("WHATSAPP_ACCESS_TOKEN")
+    phone_number_id = os.getenv("WHATSAPP_PHONE_NUMBER_ID")
+    recipient = to_number.replace("whatsapp:", "").strip().lstrip("+")
 
-    twilio_url = f"https://api.twilio.com/2010-04-01/Accounts/{twilio_account_sid}/Messages.json"
-    content_sid = os.getenv("TWILIO_CONTENT_SID")
-    payload = {
-        "From": f"whatsapp:{from_number}",
-        "To": f"whatsapp:{to_number}",
-        "ContentSid": content_sid,
+    if not access_token or not phone_number_id:
+        raise ValueError("WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID must be set.")
+
+    meta_url = f"https://graph.facebook.com/v22.0/{phone_number_id}/messages"
+    meta_headers = {
+        "Authorization": f"Bearer {access_token}",
+        "Content-Type": "application/json",
     }
 
-    response = requests.post(twilio_url, data=payload, auth=(twilio_account_sid, twilio_auth_token))
+    template_name = os.getenv("WHATSAPP_TEMPLATE_NAME")
+    if template_name:
+        payload = {
+            "messaging_product": "whatsapp",
+            "to": recipient,
+            "type": "template",
+            "template": {
+                "name": template_name,
+                "language": {"code": os.getenv("WHATSAPP_TEMPLATE_LANG", "en_US")},
+            },
+        }
+    else:
+        payload = {
+            "messaging_product": "whatsapp",
+            "recipient_type": "individual",
+            "to": recipient,
+            "type": "text",
+            "text": {"preview_url": False, "body": pnr_message},
+        }
 
-    if response.status_code == 201:
+    meta_response = requests.post(meta_url, json=payload, headers=meta_headers)
+
+    if meta_response.ok:
         print("WhatsApp notification sent successfully.")
     else:
-        print(f"Failed to send WhatsApp notification. Status code: {response.status_code}, Response: {response.text}")
+        print(f"Failed to send WhatsApp notification. Status code: {meta_response.status_code}, Response: {meta_response.text}")
