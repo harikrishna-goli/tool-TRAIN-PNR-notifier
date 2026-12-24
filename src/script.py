@@ -1,4 +1,4 @@
-import json, os, requests
+import os, requests
 
 
 def format_pnr_status(response):
@@ -71,49 +71,22 @@ response = requests.get(url, headers=headers)
 pnr_message = format_pnr_status(response)
 print(pnr_message)
 
-to_number = os.getenv("TO_NUMBER")
-if not to_number and os.getenv("GITHUB_EVENT_PATH"):
-    with open(os.getenv("GITHUB_EVENT_PATH"), "r", encoding="utf-8") as f:
-        event_data = json.load(f)
-        to_number = event_data.get("inputs", {}).get("phoneNumber")
+chat_id = os.getenv("TELEGRAM_CHAT_ID")
 
-if to_number:
-    access_token = os.getenv("WHATSAPP_ACCESS_TOKEN")
-    phone_number_id = os.getenv("WHATSAPP_PHONE_NUMBER_ID")
-    recipient = to_number.replace("whatsapp:", "").strip().lstrip("+")
+if chat_id:
+    bot_token = os.getenv("TELEGRAM_BOT_TOKEN")
+    if not bot_token:
+        raise ValueError("TELEGRAM_BOT_TOKEN must be set.")
 
-    if not access_token or not phone_number_id:
-        raise ValueError("WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID must be set.")
-
-    meta_url = f"https://graph.facebook.com/v22.0/{phone_number_id}/messages"
-    meta_headers = {
-        "Authorization": f"Bearer {access_token}",
-        "Content-Type": "application/json",
+    telegram_url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    payload = {
+        "chat_id": chat_id.strip(),
+        "text": pnr_message,
     }
 
-    template_name = os.getenv("WHATSAPP_TEMPLATE_NAME")
-    if template_name:
-        payload = {
-            "messaging_product": "whatsapp",
-            "to": recipient,
-            "type": "template",
-            "template": {
-                "name": template_name,
-                "language": {"code": os.getenv("WHATSAPP_TEMPLATE_LANG", "en_US")},
-            },
-        }
-    else:
-        payload = {
-            "messaging_product": "whatsapp",
-            "recipient_type": "individual",
-            "to": recipient,
-            "type": "text",
-            "text": {"preview_url": False, "body": pnr_message},
-        }
+    tg_response = requests.post(telegram_url, json=payload)
 
-    meta_response = requests.post(meta_url, json=payload, headers=meta_headers)
-
-    if meta_response.ok:
-        print("WhatsApp notification sent successfully.")
+    if tg_response.ok:
+        print("Telegram notification sent successfully.")
     else:
-        print(f"Failed to send WhatsApp notification. Status code: {meta_response.status_code}, Response: {meta_response.text}")
+        print(f"Failed to send Telegram notification. Status code: {tg_response.status_code}, Response: {tg_response.text}")
