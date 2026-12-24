@@ -10,9 +10,9 @@ on:
   # pull_request:
   #   branches: [ "main" ]
 
-  # Runs every 15 minutes to process Telegram bot commands and send daily alerts (after 8 AM IST)
+  # Runs daily at 8:00 AM IST (02:30 UTC) to send tracked PNR updates
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "30 2 * * *"
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
@@ -51,6 +51,7 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ github.event.inputs.telegramChatId }}
           GIST_ID: ${{ secrets.GIST_ID }}
           GIST_TOKEN: ${{ secrets.GIST_TOKEN }}
+          BOT_MODE: webhook
         run: python src/script.py
 
 
