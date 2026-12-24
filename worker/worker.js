@@ -182,15 +182,21 @@ export default {
       } else {
         const state = await loadState(env.GIST_ID, env.GIST_TOKEN);
         const exists = state.trackers.some((t) => t.chat_id === chatId && t.pnr === pnr);
-        if (!exists) {
+        if (exists) {
+          await sendTelegramMessage(
+            env.TELEGRAM_BOT_TOKEN,
+            chatId,
+            "🔔 This PNR is already tracked for daily alerts."
+          );
+        } else {
           state.trackers.push({ chat_id: chatId, pnr, doj });
           await saveState(env.GIST_ID, env.GIST_TOKEN, state);
+          await sendTelegramMessage(
+            env.TELEGRAM_BOT_TOKEN,
+            chatId,
+            "🔔 Daily alerts enabled! You will receive updates until all tickets are confirmed or DOJ passes."
+          );
         }
-        await sendTelegramMessage(
-          env.TELEGRAM_BOT_TOKEN,
-          chatId,
-          "🔔 Daily alerts enabled! You will receive updates until all tickets are confirmed or DOJ passes."
-        );
       }
     }
 

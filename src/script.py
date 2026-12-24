@@ -17,10 +17,16 @@ def run_daily_notifications(bot_token, irctc_token, state):
 
     remaining = []
     sent_count = 0
+    seen = set()
 
     for tracker in state["trackers"]:
         chat_id = tracker["chat_id"]
         pnr = tracker["pnr"]
+        key = (chat_id, pnr)
+        if key in seen:
+            continue
+        seen.add(key)
+
         doj_date = parse_journey_date(tracker.get("doj"))
 
         if doj_date and now_ist.date() > doj_date:
