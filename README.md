@@ -13,7 +13,7 @@ I decided to use my software skills to automate this and treat it as a hands-on 
 ## Features
 
 - **Instant PNR Lookup:** Send `/pnr <10-digit PNR>` to the Telegram bot for live train, route, coach, seat/berth, and chart status.
-- **Automated Daily Alerts:** Send `/track <10-digit PNR>` to receive daily updates at 8:00 AM IST until all passengers are confirmed (`CNF`) or the Date of Journey (`DOJ`) passes.
+- **Automated Daily Alerts:** Send `/track <10-digit PNR>` to receive daily updates at 9:00 AM IST until all passengers are confirmed (`CNF`) or the Date of Journey (`DOJ`) passes.
 - **Zero-Cost Serverless Stack:** Uses Cloudflare Workers (free tier, no sleep/cold-start delays), GitHub Actions (free on public repositories), and a Secret GitHub Gist for private state storage.
 - **Privacy-First:** User `{ chat_id, pnr, doj }` data is stored only in a Secret GitHub Gist, and GitHub Actions logs only print aggregate counts.
 
@@ -26,7 +26,7 @@ flowchart LR
     CF -->|"Fetch PNR status"| IRCTC["api.irctc.dev"]
     CF -->|"Reply to user"| TG
     CF <-->|"Read / Write trackers"| GIST["Secret GitHub Gist - pnr_tracker_state.json"]
-    GH["GitHub Actions Cron - Daily 8:00 AM IST"] -->|"src/script.py"| GIST
+    GH["GitHub Actions Cron - Daily 9:00 AM IST"] -->|"src/script.py"| GIST
     GH -->|"Check active PNRs"| IRCTC
     GH -->|"Send daily alerts"| TG
 ```
@@ -39,7 +39,7 @@ flowchart LR
    - Adds or removes `{ chat_id, pnr, doj }` entries in `pnr_tracker_state.json` inside the Secret Gist for `/track` and `/stop`.
 
 2. **Scheduled Layer — GitHub Actions (`CI.yml` + `src/script.py`):**
-   - Runs daily at 8:00 AM IST (`30 2 * * *` UTC) with `BOT_MODE: webhook`.
+   - Runs daily at 9:00 AM IST (`30 3 * * *` UTC) with `BOT_MODE: webhook`.
    - Reads active trackers from the Secret Gist, fetches updated PNR status, and sends daily Telegram alerts.
    - Automatically removes a tracker once all passengers reach `CNF` or `today > DOJ` (and deduplicates `(chat_id, pnr)` pairs).
 
@@ -47,7 +47,7 @@ flowchart LR
 
 ```text
 .
-├── .github/workflows/CI.yml   # Daily 8:00 AM IST cron + manual workflow_dispatch
+├── .github/workflows/CI.yml   # Daily 9:00 AM IST cron + manual workflow_dispatch
 ├── worker/
 │   └── worker.js              # Cloudflare Worker handling Telegram webhooks
 └── src/
@@ -60,7 +60,7 @@ flowchart LR
 ## Limitations
 
 - **IRCTC API Free Tier:** PNR data is fetched from [irctc.dev](https://irctc.dev), where the free plan is limited to 10,000 requests. Idle GitHub Actions runs do not consume credits—requests are only made on `/pnr`, `/track`, and daily active tracker checks.
-- **Daily Schedule Timing:** GitHub Actions `cron` (`30 2 * * *` UTC / 8:00 AM IST) runs on shared runners and may experience a few minutes of queue delay during peak UTC hours.
+- **Daily Schedule Timing:** GitHub Actions `cron` (`30 3 * * *` UTC / 9:00 AM IST) runs on shared runners and may experience a few minutes of queue delay during peak UTC hours.
 
 ## Bot Commands
 
@@ -68,7 +68,7 @@ flowchart LR
 | :--- | :--- |
 | `/start` or `/help` | Show available commands |
 | `/pnr <10-digit PNR>` | Check PNR status once immediately |
-| `/track <10-digit PNR>` | Check now and enable daily 8:00 AM IST alerts until `CNF` or `DOJ` |
+| `/track <10-digit PNR>` | Check now and enable daily 9:00 AM IST alerts until `CNF` or `DOJ` |
 | `/stop <10-digit PNR>` | Stop daily alerts for that PNR |
 
 ## Setup & Deployment

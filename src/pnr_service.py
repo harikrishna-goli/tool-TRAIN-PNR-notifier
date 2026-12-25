@@ -80,7 +80,14 @@ def parse_journey_date(date_str):
     """Parse common IRCTC date formats into a date object, or None if unknown."""
     if not date_str:
         return None
-    for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%d %b %Y"):
+    for fmt in (
+        "%Y-%m-%d",
+        "%d-%m-%Y",
+        "%d/%m/%Y",
+        "%d %b %Y",
+        "%b %d, %Y %I:%M:%S %p",
+        "%b %d, %Y",
+    ):
         try:
             return datetime.strptime(date_str.strip(), fmt).date()
         except ValueError:

@@ -11,9 +11,10 @@ on:
   # pull_request:
   #   branches: [ "main" ]
 
-  # Runs daily at 8:00 AM IST (02:30 UTC) to send tracked PNR updates
+  # Runs daily at 9:00 AM IST (03:30 UTC) with an off-peak backup at 9:17 AM IST (03:47 UTC)
   schedule:
-    - cron: "30 2 * * *"
+    - cron: "30 3 * * *"
+    - cron: "47 3 * * *"
 
   # Allows you to run this workflow manually from the Actions tab
   workflow_dispatch:
