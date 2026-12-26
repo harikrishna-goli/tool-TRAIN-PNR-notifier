@@ -26,30 +26,27 @@ flowchart LR
     CF -->|"Fetch PNR status"| IRCTC["api.irctc.dev"]
     CF -->|"Reply to user"| TG
     CF <-->|"Read / Write trackers"| GIST["Secret GitHub Gist - pnr_tracker_state.json"]
-    GH["GitHub Actions Cron - Daily 9:00 AM IST"] -->|"src/script.py"| GIST
-    GH -->|"Check active PNRs"| IRCTC
-    GH -->|"Send daily alerts"| TG
+    CRON["Cloudflare Cron Trigger - Daily 9:00 AM IST"] -->|"scheduled()"| CF
+    GH["GitHub Actions - Backup / Manual Trigger"] -->|"src/script.py"| GIST
 ```
 
 ### How It Works
 
-1. **Real-Time Layer — Cloudflare Worker (`worker/worker.js`):**
-   - Receives instant Telegram webhook `POST` requests (verified via `X-Telegram-Bot-Api-Secret-Token`).
-   - Queries `api.irctc.dev` and replies immediately in Telegram.
-   - Adds or removes `{ chat_id, pnr, doj }` entries in `pnr_tracker_state.json` inside the Secret Gist for `/track` and `/stop`.
+1. **Real-Time & Scheduled Layer — Cloudflare Worker (`worker/worker.js`):**
+   - **Webhook (`fetch`):** Receives instant Telegram webhook `POST` requests (verified via `X-Telegram-Bot-Api-Secret-Token`), queries `api.irctc.dev`, replies immediately in Telegram, and updates `pnr_tracker_state.json` in the Secret Gist for `/track` and `/stop`.
+   - **Cron Trigger (`scheduled`):** Runs daily at 9:00 AM IST (`30 3 * * *` UTC) on Cloudflare's edge, checks active trackers in the Secret Gist, sends daily alerts, and removes trackers once all passengers reach `CNF` or `today > DOJ`.
 
-2. **Scheduled Layer — GitHub Actions (`CI.yml` + `src/script.py`):**
-   - Runs daily at 9:00 AM IST (`30 3 * * *` UTC) with `BOT_MODE: webhook`.
-   - Reads active trackers from the Secret Gist, fetches updated PNR status, and sends daily Telegram alerts.
-   - Automatically removes a tracker once all passengers reach `CNF` or `today > DOJ` (and deduplicates `(chat_id, pnr)` pairs).
+2. **Backup / Manual Layer — GitHub Actions (`CI.yml` + `src/script.py`):**
+   - Runs as a backup schedule and manual `workflow_dispatch` runner (`BOT_MODE: webhook`).
+   - Checks `last_daily_run` in the Secret Gist so alerts are never sent twice on the same IST day.
 
 ## Project Structure
 
 ```text
 .
-├── .github/workflows/CI.yml   # Daily 9:00 AM IST cron + manual workflow_dispatch
+├── .github/workflows/CI.yml   # Backup cron + manual workflow_dispatch
 ├── worker/
-│   └── worker.js              # Cloudflare Worker handling Telegram webhooks
+│   └── worker.js              # Cloudflare Worker (Telegram webhook + daily 9:00 AM IST cron)
 └── src/
     ├── script.py              # Entry point & daily notification orchestrator
     ├── pnr_service.py         # IRCTC API client, date parser & message formatter
@@ -60,7 +57,7 @@ flowchart LR
 ## Limitations
 
 - **IRCTC API Free Tier:** PNR data is fetched from [irctc.dev](https://irctc.dev), where the free plan is limited to 10,000 requests. Idle GitHub Actions runs do not consume credits—requests are only made on `/pnr`, `/track`, and daily active tracker checks.
-- **Daily Schedule Timing:** GitHub Actions `cron` (`30 3 * * *` UTC / 9:00 AM IST) runs on shared runners and may experience a few minutes of queue delay during peak UTC hours.
+- **Daily Schedule Timing:** Cloudflare Cron Triggers (`30 3 * * *` UTC / 9:00 AM IST) handle the primary daily run on time; GitHub Actions `cron` acts as a backup and may experience queue delays on shared runners.
 
 ## Bot Commands
 
