@@ -93,7 +93,8 @@ In your repository **Settings -> Secrets and variables -> Actions**, add:
 ### 5. Deploy the Cloudflare Worker & Set Webhook
 1. Create a Worker in [Cloudflare Dashboard](https://dash.cloudflare.com) (or connect this GitHub repo with `npx wrangler deploy worker/worker.js --name train-pnr-notifier --compatibility-date 2024-12-01`).
 2. Under **Worker -> Settings -> Variables and Secrets**, add the same 4 secrets from Step 4 (plus an optional `TELEGRAM_WEBHOOK_SECRET` using only letters, numbers, `_`, or `-`).
-3. Register the Telegram webhook:
+3. Under **Worker -> Settings -> Triggers -> Cron Triggers**, add `30 3 * * *` (9:00 AM IST daily) so Cloudflare runs the daily check reliably on time.
+4. Register the Telegram webhook:
    ```text
    https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook?url=https://<YOUR_WORKER>.workers.dev&secret_token=<TELEGRAM_WEBHOOK_SECRET>
    ```

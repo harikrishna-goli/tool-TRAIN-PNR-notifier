@@ -202,4 +202,81 @@ export default {
 
     return new Response("OK", { status: 200 });
   },
+
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(runDailyNotifications(env));
+  },
 };
+
+function getIstTodayStr() {
+  const istNow = new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+  return istNow.toISOString().slice(0, 10);
+}
+
+function parseJourneyDateIso(dateStr) {
+  if (!dateStr) return null;
+  const trimmed = dateStr.trim();
+
+  const dmyMatch = trimmed.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+  if (dmyMatch) {
+    const [, day, month, year] = dmyMatch;
+    return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+  }
+
+  const ymdMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (ymdMatch) {
+    return trimmed;
+  }
+
+  const parsed = new Date(trimmed);
+  if (Number.isNaN(parsed.getTime())) return null;
+  const year = parsed.getFullYear();
+  const month = String(parsed.getMonth() + 1).padStart(2, "0");
+  const day = String(parsed.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+async function runDailyNotifications(env) {
+  const state = await loadState(env.GIST_ID, env.GIST_TOKEN);
+  const todayStr = getIstTodayStr();
+  if (state.last_daily_run === todayStr) {
+    return;
+  }
+
+  const remaining = [];
+  const seen = new Set();
+
+  for (const tracker of state.trackers) {
+    const key = `${tracker.chat_id}:${tracker.pnr}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+
+    const dojIso = parseJourneyDateIso(tracker.doj);
+    if (dojIso && todayStr > dojIso) {
+      await sendTelegramMessage(
+        env.TELEGRAM_BOT_TOKEN,
+        tracker.chat_id,
+        `🚆 Journey date (${tracker.doj}) has passed for PNR ${tracker.pnr}. Stopping daily alerts.`
+      );
+      continue;
+    }
+
+    const { data, allConfirmed, formatted } = await fetchPnr(tracker.pnr, env.IRCTC_DEV_AUTH_TOKEN);
+    await sendTelegramMessage(env.TELEGRAM_BOT_TOKEN, tracker.chat_id, formatted);
+
+    if (data && allConfirmed) {
+      await sendTelegramMessage(
+        env.TELEGRAM_BOT_TOKEN,
+        tracker.chat_id,
+        "✅ All passengers confirmed! Stopping daily alerts."
+      );
+      continue;
+    }
+
+    remaining.push(tracker);
+  }
+
+  state.trackers = remaining;
+  state.last_daily_run = todayStr;
+  await saveState(env.GIST_ID, env.GIST_TOKEN, state);
+}
